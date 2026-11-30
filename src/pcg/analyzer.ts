@@ -300,8 +300,8 @@ export function analyzeAndPopulateDungeon(wfc: WfcResult, genome: DungeonGenome)
 
   // Quality Fitness in [0, 100]
   let fitness = 0;
-  if (solvable && walkableRatio >= 0.18 && walkableRatio <= 0.88) {
-    const ratioScore = 30 * (1 - clamp01(Math.abs(walkableRatio - 0.50) / 0.36));
+  if (solvable && walkableRatio >= 0.14 && walkableRatio <= 0.96) {
+    const ratioScore = 30 * (1 - clamp01(Math.abs(walkableRatio - 0.50) / 0.44));
     const pathScore = 28 * clamp01(totalPathLength / Math.max(10, width * 1.45));
     const loopScore = 16 * clamp01(loopCount / 8);
     const connectivityRatio = mainComponent.length / Math.max(1, totalWalkable);

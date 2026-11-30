@@ -1,5 +1,6 @@
 :root {
   --paper-desk: #ebe3d3;
+  --desk-dot: #c6baa4;
   --paper-surface: #f7f2e7;
   --paper-card: #fcf9f2;
   --paper-well: #efe8d9;
@@ -12,10 +13,89 @@
   --ochre: #b8821d;
   --terracotta: #b8442a;
   --mulberry: #6f3b62;
+  --vine-stem: #356648;
+  --vine-leaf: #5a9668;
+  --vine-accent: #d49a2a;
   --shadow-hard: 3px 3px 0 rgba(31, 27, 22, 0.10);
   --font-display: 'Fraunces', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html[data-biome='crypt'] {
+  --paper-desk: #ebe3d3;
+  --desk-dot: #c6baa4;
+  --paper-surface: #f7f2e7;
+  --paper-card: #fcf9f2;
+  --paper-well: #efe8d9;
+  --ink: #1f1b16;
+  --ink-soft: #595045;
+  --rule: #cfc3ae;
+  --rule-strong: #3a3228;
+  --indigo: #24527a;
+  --verdigris: #2a6f56;
+  --ochre: #b8821d;
+  --terracotta: #b8442a;
+  --vine-stem: #356648;
+  --vine-leaf: #5a9668;
+  --vine-accent: #d49a2a;
+}
+
+html[data-biome='atlantis'] {
+  --paper-desk: #dce8ea;
+  --desk-dot: #b0c7cc;
+  --paper-surface: #eef5f6;
+  --paper-card: #f8fbfb;
+  --paper-well: #e2eef0;
+  --ink: #152933;
+  --ink-soft: #42616d;
+  --rule: #b8cfd4;
+  --rule-strong: #1e4252;
+  --indigo: #1b6575;
+  --verdigris: #1f7a6e;
+  --ochre: #b88224;
+  --terracotta: #c85a44;
+  --vine-stem: #1e6c67;
+  --vine-leaf: #479e92;
+  --vine-accent: #d9715b;
+}
+
+html[data-biome='agartha'] {
+  --paper-desk: #e6dfd4;
+  --desk-dot: #c1b3a6;
+  --paper-surface: #f4efe6;
+  --paper-card: #faf7f1;
+  --paper-well: #ebe3d7;
+  --ink: #241c28;
+  --ink-soft: #5b4d63;
+  --rule: #cfc3b8;
+  --rule-strong: #3e2f47;
+  --indigo: #633d78;
+  --verdigris: #2b755d;
+  --ochre: #bd831c;
+  --terracotta: #b04638;
+  --vine-stem: #8a6d33;
+  --vine-leaf: #4c8c72;
+  --vine-accent: #9c68b8;
+}
+
+html[data-biome='caldera'] {
+  --paper-desk: #e2d8ce;
+  --desk-dot: #bba89b;
+  --paper-surface: #f2ebe3;
+  --paper-card: #faf6f0;
+  --paper-well: #e7ddd3;
+  --ink: #221916;
+  --ink-soft: #5c4940;
+  --rule: #cbbcb0;
+  --rule-strong: #3d2a24;
+  --indigo: #7c3822;
+  --verdigris: #2b6b62;
+  --ochre: #cc7718;
+  --terracotta: #c43d1d;
+  --vine-stem: #4d3932;
+  --vine-leaf: #c44a21;
+  --vine-accent: #f09e30;
 }
 
 * {
@@ -28,13 +108,14 @@ html,
 body {
   height: 100%;
   background-color: var(--paper-desk);
-  background-image: radial-gradient(#c6baa4 1px, transparent 1px);
+  background-image: radial-gradient(var(--desk-dot) 1px, transparent 1px);
   background-size: 18px 18px;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.4;
   overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.2s ease;
 }
 
 .app-shell {
@@ -46,6 +127,8 @@ body {
 }
 
 .topbar {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -55,8 +138,14 @@ body {
   border: 1.5px solid var(--rule-strong);
   border-left: 5px solid var(--terracotta);
   border-radius: 6px;
-  padding: 10px 16px;
+  padding: 10px 18px;
   box-shadow: var(--shadow-hard);
+}
+
+.brand-group,
+.topbar .toolbar-group {
+  position: relative;
+  z-index: 4;
 }
 
 .brand-group {
@@ -406,10 +495,96 @@ select.compact-select {
   position: relative;
   flex: 1;
   min-height: 450px;
-  background: #f2ebd9;
+  background: var(--paper-well);
   border: 2px solid var(--rule-strong);
   border-radius: 5px;
   overflow: hidden;
+}
+
+.biome-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--paper-well);
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+  padding: 3px;
+}
+
+.biome-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  border-radius: 3px;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.biome-btn:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.biome-btn-active {
+  background: var(--paper-card);
+  color: var(--ink);
+  border-color: var(--rule-strong);
+  box-shadow: 1px 1px 0 rgba(31, 27, 22, 0.14);
+}
+
+.biome-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--ink);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.vine-corner {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.85;
+}
+
+.vine-topbar {
+  width: 52px;
+  height: 52px;
+  opacity: 0.65;
+}
+
+.vine-tl {
+  top: 0;
+  left: 0;
+}
+
+.vine-tr {
+  top: 0;
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.vine-bl {
+  bottom: 0;
+  left: 0;
+  transform: scaleY(-1);
+}
+
+.vine-br {
+  bottom: 0;
+  right: 0;
+  transform: scale(-1, -1);
 }
 
 #dungeon-canvas {
@@ -487,6 +662,7 @@ select.compact-select {
   justify-content: space-between;
   pointer-events: none;
   gap: 8px;
+  z-index: 6;
 }
 
 .hud-pill {
@@ -543,6 +719,7 @@ select.compact-select {
   pointer-events: none;
   white-space: nowrap;
   box-shadow: 2px 2px 0 rgba(31, 27, 22, 0.12);
+  z-index: 6;
 }
 
 .game-modal {
@@ -597,7 +774,7 @@ select.compact-select {
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  background: #f6f1e6;
+  background: var(--paper-well);
   border: 1.5px solid var(--rule-strong);
   border-radius: 5px;
   overflow: hidden;
@@ -613,7 +790,7 @@ select.compact-select {
 .charts-wrap {
   width: 100%;
   height: 230px;
-  background: #f6f1e6;
+  background: var(--paper-well);
   border: 1.5px solid var(--rule-strong);
   border-radius: 5px;
   overflow: hidden;

@@ -1,35 +1,23 @@
 import { MapElitesArchive } from '../pcg/mapElites';
+import { BiomeTheme, RgbStop } from './biomes';
 
 export interface BinCoord {
   binX: number;
   binY: number;
 }
 
-/**
- * Warm mineral topographic relief ramp:
- * Pale Sand (#eee2bc) -> Warm Ochre (#dfa03c) -> Terracotta Vermilion (#c44b2c) -> Carmine Wax (#7a1e24)
- */
-function fitnessToColor(fitness: number): string {
+function lerpStop(a: RgbStop, b: RgbStop, k: number): string {
+  const r = Math.round(a[0] + (b[0] - a[0]) * k);
+  const g = Math.round(a[1] + (b[1] - a[1]) * k);
+  const bl = Math.round(a[2] + (b[2] - a[2]) * k);
+  return `rgb(${r}, ${g}, ${bl})`;
+}
+
+function fitnessToColor(fitness: number, stops: BiomeTheme['heatmapStops']): string {
   const t = Math.max(0, Math.min(1, fitness / 100));
-  if (t < 0.45) {
-    const k = t / 0.45;
-    const r = Math.round(238 + k * (223 - 238));
-    const g = Math.round(226 + k * (160 - 226));
-    const b = Math.round(188 + k * (60 - 188));
-    return `rgb(${r}, ${g}, ${b})`;
-  }
-  if (t < 0.8) {
-    const k = (t - 0.45) / 0.35;
-    const r = Math.round(223 + k * (196 - 223));
-    const g = Math.round(160 + k * (75 - 160));
-    const b = Math.round(60 + k * (44 - 60));
-    return `rgb(${r}, ${g}, ${b})`;
-  }
-  const k = (t - 0.8) / 0.2;
-  const r = Math.round(196 + k * (122 - 196));
-  const g = Math.round(75 + k * (30 - 75));
-  const b = Math.round(44 + k * (36 - 44));
-  return `rgb(${r}, ${g}, ${b})`;
+  if (t < 0.4) return lerpStop(stops[0], stops[1], t / 0.4);
+  if (t < 0.78) return lerpStop(stops[1], stops[2], (t - 0.4) / 0.38);
+  return lerpStop(stops[2], stops[3], (t - 0.78) / 0.22);
 }
 
 export function getHeatmapLayout(viewWidth: number, viewHeight: number, bins: number) {
@@ -64,11 +52,12 @@ export function renderMapElitesHeatmap(
   dpr: number,
   archive: MapElitesArchive,
   selectedBin: BinCoord | null,
-  hoverBin: BinCoord | null
+  hoverBin: BinCoord | null,
+  biome: BiomeTheme
 ): void {
   ctx.save();
   ctx.scale(dpr, dpr);
-  ctx.fillStyle = '#f6f1e6';
+  ctx.fillStyle = biome.chartBg;
   ctx.fillRect(0, 0, viewWidth, viewHeight);
 
   const bins = archive.binsPerAxis;
@@ -83,7 +72,7 @@ export function renderMapElitesHeatmap(
 
       if (elite) {
         const fit = elite.dungeon.metrics.fitness;
-        ctx.fillStyle = fitnessToColor(fit);
+        ctx.fillStyle = fitnessToColor(fit, biome.heatmapStops);
         ctx.fillRect(cx + 1, cy + 1, cell - 2, cell - 2);
 
         if (cell >= 22) {
@@ -94,9 +83,9 @@ export function renderMapElitesHeatmap(
           ctx.fillText(String(Math.round(fit)), cx + cell * 0.5, cy + cell * 0.5);
         }
       } else {
-        ctx.fillStyle = '#eae2d1';
+        ctx.fillStyle = biome.chartEmptyCell;
         ctx.fillRect(cx + 1, cy + 1, cell - 2, cell - 2);
-        ctx.strokeStyle = '#d7ccb8';
+        ctx.strokeStyle = biome.chartEmptyBorder;
         ctx.lineWidth = 1;
         ctx.strokeRect(cx + 1, cy + 1, cell - 2, cell - 2);
       }
@@ -109,15 +98,14 @@ export function renderMapElitesHeatmap(
         ctx.lineWidth = 1;
         ctx.strokeRect(cx + 2.5, cy + 2.5, cell - 5, cell - 5);
       } else if (hoverBin && hoverBin.binX === bx && hoverBin.binY === by) {
-        ctx.strokeStyle = '#24527a';
+        ctx.strokeStyle = biome.chartScatterTitle;
         ctx.lineWidth = 1.8;
         ctx.strokeRect(cx + 1.5, cy + 1.5, cell - 3, cell - 3);
       }
     }
   }
 
-  // Archival axes labels
-  ctx.fillStyle = '#4a4238';
+  ctx.fillStyle = biome.chartAxisText;
   ctx.font = '700 9.5px "IBM Plex Mono", monospace';
   ctx.textAlign = 'center';
   ctx.fillText('LINEARITY (Open Vault -> Winding Maze) ->', padLeft + size * 0.5, padTop + size + 16);
@@ -136,11 +124,12 @@ export function renderAnalyticsCharts(
   viewWidth: number,
   viewHeight: number,
   dpr: number,
-  archive: MapElitesArchive
+  archive: MapElitesArchive,
+  biome: BiomeTheme
 ): void {
   ctx.save();
   ctx.scale(dpr, dpr);
-  ctx.fillStyle = '#f6f1e6';
+  ctx.fillStyle = biome.chartBg;
   ctx.fillRect(0, 0, viewWidth, viewHeight);
 
   const halfW = (viewWidth - 22) * 0.5;
@@ -149,9 +138,9 @@ export function renderAnalyticsCharts(
 
   // Left: Expressive Range Scatter (Linearity x Challenge)
   const lx = 8;
-  drawChartWell(ctx, lx, chartTop, halfW, chartH);
+  drawChartWell(ctx, lx, chartTop, halfW, chartH, biome);
 
-  ctx.fillStyle = '#24527a';
+  ctx.fillStyle = biome.chartScatterTitle;
   ctx.font = '700 9.5px "IBM Plex Mono", monospace';
   ctx.textAlign = 'left';
   ctx.fillText('EXPRESSIVE RANGE CLOUD', lx + 2, 15);
@@ -159,15 +148,15 @@ export function renderAnalyticsCharts(
   for (const s of archive.scatterSamples) {
     const px = lx + 4 + s.linearity * (halfW - 8);
     const py = chartTop + chartH - 4 - s.challenge * (chartH - 8);
-    ctx.fillStyle = s.solvable ? fitnessToColor(s.fitness) : 'rgba(89, 80, 69, 0.35)';
+    ctx.fillStyle = s.solvable ? fitnessToColor(s.fitness, biome.heatmapStops) : 'rgba(89, 80, 69, 0.35)';
     ctx.fillRect(px - 1.75, py - 1.75, 3.5, 3.5);
   }
 
   // Right: QD-Score Convergence Curve
   const rx = lx + halfW + 8;
-  drawChartWell(ctx, rx, chartTop, halfW, chartH);
+  drawChartWell(ctx, rx, chartTop, halfW, chartH, biome);
 
-  ctx.fillStyle = '#2a6f56';
+  ctx.fillStyle = biome.chartCurveColor;
   ctx.font = '700 9.5px "IBM Plex Mono", monospace';
   ctx.fillText('QD-SCORE CONVERGENCE', rx + 2, 15);
 
@@ -188,40 +177,49 @@ export function renderAnalyticsCharts(
       else ctx.lineTo(px, py);
     }
 
-    ctx.strokeStyle = '#2a6f56';
+    ctx.strokeStyle = biome.chartCurveColor;
     ctx.lineWidth = 2.2;
     ctx.stroke();
 
-    // Subtle botanical wash beneath the curve
     const lastPx = rx + 4 + (hist[hist.length - 1].evaluations / maxEval) * (halfW - 8);
     const lastPy = baseY - (hist[hist.length - 1].qdScore / maxQd) * (chartH - 14);
     ctx.lineTo(lastPx, baseY);
     ctx.lineTo(rx + 4 + (hist[0].evaluations / maxEval) * (halfW - 8), baseY);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(42, 111, 86, 0.14)';
+    ctx.fillStyle = biome.chartCurveFill;
     ctx.fill();
 
-    // Terminal marker + inked readout
-    ctx.fillStyle = '#2a6f56';
+    ctx.fillStyle = biome.chartCurveColor;
     ctx.beginPath();
     ctx.arc(lastPx, lastPy, 3, 0, Math.PI * 2);
     ctx.fill();
 
+    // Top-left crisp parchment badge so it never overlaps the rising top-right curve
     const last = hist[hist.length - 1];
-    ctx.fillStyle = '#1f1b16';
+    const label = `QD ${Math.round(last.qdScore)}`;
     ctx.font = '700 10px "IBM Plex Mono", monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(`QD ${Math.round(last.qdScore)}`, rx + halfW - 6, chartTop + 14);
+    const textW = ctx.measureText(label).width;
+    const badgeX = rx + 6;
+    const badgeY = chartTop + 6;
+    ctx.fillStyle = biome.chartWell;
+    ctx.fillRect(badgeX, badgeY, textW + 10, 16);
+    ctx.strokeStyle = biome.chartBorder;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(badgeX + 0.5, badgeY + 0.5, textW + 9, 15);
+    ctx.fillStyle = '#1f1b16';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, badgeX + 5, badgeY + 8.5);
   }
 
   ctx.restore();
 }
 
-function drawChartWell(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
-  ctx.fillStyle = '#fcf9f2';
+function drawChartWell(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, biome: BiomeTheme): void {
+  ctx.fillStyle = biome.chartWell;
   ctx.fillRect(x, y, w, h);
 
-  ctx.strokeStyle = '#ebe3d3';
+  ctx.strokeStyle = biome.chartGrid;
   ctx.lineWidth = 1;
   for (let i = 1; i <= 3; i++) {
     const gx = x + (w * i) / 4;
@@ -234,7 +232,7 @@ function drawChartWell(ctx: CanvasRenderingContext2D, x: number, y: number, w: n
     ctx.stroke();
   }
 
-  ctx.strokeStyle = '#cfc3ae';
+  ctx.strokeStyle = biome.chartBorder;
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
 }

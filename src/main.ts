@@ -11,6 +11,7 @@ import {
   renderAnalyticsCharts,
   renderMapElitesHeatmap
 } from './ui/analyticsCharts';
+import { BIOME_LIST, BiomeId, BIOMES } from './ui/biomes';
 import {
   getBoardTransform,
   renderDungeon,
@@ -25,6 +26,7 @@ class AetherforgeApp {
   private currentDungeon!: EvaluatedDungeon;
 
   private mode: 'lab' | 'play' = 'lab';
+  private biomeId: BiomeId = 'crypt';
   private gameSession: PlayableDungeonSession | null = null;
 
   private evolveRunning = false;
@@ -58,6 +60,7 @@ class AetherforgeApp {
   private lastTime = performance.now();
 
   constructor(root: HTMLElement) {
+    document.documentElement.dataset.biome = this.biomeId;
     root.innerHTML = this.buildLayoutHtml();
     this.cacheDom(root);
     this.bindEvents(root);
@@ -71,13 +74,45 @@ class AetherforgeApp {
     requestAnimationFrame(this.loop);
   }
 
+  private buildCornerVineSvg(extraClass: string): string {
+    return `
+      <svg class="vine-corner ${extraClass}" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+        <path d="M2 74 C 6 44, 18 24, 48 8 C 58 3, 68 3, 76 4" stroke="var(--vine-stem)" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M6 52 C 18 44, 24 34, 34 32" stroke="var(--vine-stem)" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M26 18 C 28 28, 36 32, 42 29" stroke="var(--vine-stem)" stroke-width="1.3" stroke-linecap="round"/>
+        <ellipse cx="14" cy="39" rx="6" ry="3.2" transform="rotate(-38 14 39)" fill="var(--vine-leaf)" stroke="var(--ink)" stroke-width="1"/>
+        <ellipse cx="26" cy="23" rx="6.2" ry="3.2" transform="rotate(-18 26 23)" fill="var(--vine-leaf)" stroke="var(--ink)" stroke-width="1"/>
+        <ellipse cx="44" cy="11" rx="5.5" ry="2.8" transform="rotate(-10 44 11)" fill="var(--vine-leaf)" stroke="var(--ink)" stroke-width="1"/>
+        <ellipse cx="32" cy="34" rx="4.8" ry="2.6" transform="rotate(14 32 34)" fill="var(--vine-leaf)" stroke="var(--ink)" stroke-width="1"/>
+        <ellipse cx="61" cy="7" rx="4.5" ry="2.4" transform="rotate(6 61 7)" fill="var(--vine-leaf)" stroke="var(--ink)" stroke-width="1"/>
+        <circle cx="19" cy="31" r="2.3" fill="var(--vine-accent)" stroke="var(--ink)" stroke-width="0.9"/>
+        <circle cx="40" cy="25" r="2.1" fill="var(--vine-accent)" stroke="var(--ink)" stroke-width="0.9"/>
+      </svg>
+    `;
+  }
+
   private buildLayoutHtml(): string {
+    const biomeButtonsHtml = BIOME_LIST.map(
+      (b) => `
+        <button
+          class="biome-btn ${b.id === this.biomeId ? 'biome-btn-active' : ''}"
+          data-biome-id="${b.id}"
+          title="${b.name}"
+        >
+          <span class="biome-dot" style="background: ${b.swatchColor};"></span>
+          <span>${b.shortLabel}</span>
+        </button>
+      `
+    ).join('');
+
     return `
       <div class="app-shell">
         <header class="topbar">
+          ${this.buildCornerVineSvg('vine-topbar vine-tl')}
+          ${this.buildCornerVineSvg('vine-topbar vine-tr')}
           <div class="brand-group">
             <span class="brand-title">AETHERFORGE</span>
-            <span class="brand-stamp">FOLIO · PCG ATLAS</span>
+            <span id="brand-stamp" class="brand-stamp">${BIOMES[this.biomeId].stamp}</span>
             <span class="brand-sub">WFC Shannon-Entropy Solver · 2-Stage A* Verifier · MAP-Elites QD Lab</span>
           </div>
           <div class="toolbar-group">
@@ -162,12 +197,19 @@ class AetherforgeApp {
             <div class="stage-header">
               <span id="stage-subtitle" class="panel-title">LIVE DUNGEON VIEWPORT — WFC + A* VERIFICATION</span>
               <div class="toolbar-group">
+                <div class="biome-switcher" role="group" aria-label="Realm Biome">
+                  ${biomeButtonsHtml}
+                </div>
                 <button id="btn-play-elite" class="btn btn-emerald">PLAY CURRENT MAP</button>
               </div>
             </div>
 
             <div class="canvas-wrap">
               <canvas id="dungeon-canvas"></canvas>
+              ${this.buildCornerVineSvg('vine-tl')}
+              ${this.buildCornerVineSvg('vine-tr')}
+              ${this.buildCornerVineSvg('vine-bl')}
+              ${this.buildCornerVineSvg('vine-br')}
 
               <div id="play-hud" class="play-hud hidden">
                 <div class="hud-pill">
@@ -305,11 +347,20 @@ class AetherforgeApp {
       this.downloadTextFile('map_elites_archive.json', this.archive.exportJson(), 'application/json');
     root.querySelector<HTMLButtonElement>('#btn-export-png')!.onclick = () => {
       const link = document.createElement('a');
-      link.download = `aetherforge_seed_${this.currentDungeon.genome.seed}.png`;
+      link.download = `aetherforge_${this.biomeId}_seed_${this.currentDungeon.genome.seed}.png`;
       link.href = this.dungeonCanvas.toDataURL('image/png');
       link.click();
       this.showToast('Saved Dungeon PNG snapshot');
     };
+
+    root.querySelectorAll<HTMLButtonElement>('.biome-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const id = btn.dataset.biomeId as BiomeId | undefined;
+        if (id && id !== this.biomeId) {
+          this.setBiome(id);
+        }
+      };
+    });
 
     // Sliders
     const bindSlider = (id: string, valId: string, setter: (v: number) => void, digits = 1) => {
@@ -509,6 +560,17 @@ class AetherforgeApp {
     return tag === 'INPUT' || tag === 'SELECT';
   }
 
+  private setBiome(id: BiomeId): void {
+    this.biomeId = id;
+    document.documentElement.dataset.biome = id;
+    document.querySelectorAll<HTMLButtonElement>('.biome-btn').forEach((btn) => {
+      btn.classList.toggle('biome-btn-active', btn.dataset.biomeId === id);
+    });
+    const stampEl = document.querySelector<HTMLElement>('#brand-stamp');
+    if (stampEl) stampEl.textContent = BIOMES[id].stamp;
+    this.showToast(`Switched realm to ${BIOMES[id].name}`);
+  }
+
   private setMode(next: 'lab' | 'play'): void {
     this.mode = next;
     this.modeLabBtn.classList.toggle('btn-active', next === 'lab');
@@ -656,7 +718,8 @@ class AetherforgeApp {
         dSize.dpr,
         this.currentDungeon.width,
         this.currentDungeon.height,
-        this.wfcAnimSteps[this.wfcAnimIndex]
+        this.wfcAnimSteps[this.wfcAnimIndex],
+        BIOMES[this.biomeId]
       );
       if (this.wfcAnimIndex >= this.wfcAnimSteps.length - 1) {
         this.wfcAnimating = false;
@@ -667,6 +730,7 @@ class AetherforgeApp {
         showSockets: this.showSockets,
         showHeatZones: this.showHeatZones,
         timeSec,
+        biome: BIOMES[this.biomeId],
         gameSnapshot: gameSnap
       });
     }
@@ -680,7 +744,8 @@ class AetherforgeApp {
       hSize.dpr,
       this.archive,
       this.selectedBin,
-      this.hoverBin
+      this.hoverBin,
+      BIOMES[this.biomeId]
     );
 
     // Render Expressive Range & Convergence Charts
@@ -690,7 +755,8 @@ class AetherforgeApp {
       cSize.width,
       cSize.height,
       cSize.dpr,
-      this.archive
+      this.archive,
+      BIOMES[this.biomeId]
     );
 
     requestAnimationFrame(this.loop);

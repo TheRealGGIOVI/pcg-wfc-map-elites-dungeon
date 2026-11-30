@@ -48,9 +48,9 @@ Measured via `npm test` (`tests/pcg.test.ts` — *Empirical scaling benchmark ac
 
 | Grid Size | Total Time | Time / Eval | Archive Coverage | QD-Score | Peak Fitness | Solvability Rate |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **11 × 11** | `115.2 ms` | `1.15 ms/eval` | `34%` | `2600` | `87.2` | `99%` |
-| **15 × 15** | `452.0 ms` | `4.52 ms/eval` | `32%` | `2528` | `91.8` | `100%` |
-| **19 × 19** | `1060.1 ms` | `10.60 ms/eval` | `33%` | `2773` | `99.6` | `100%` |
+| **11 × 11** | `121.2 ms` | `1.21 ms/eval` | `33%` | `2680` | `92.1` | `99%` |
+| **15 × 15** | `427.6 ms` | `4.28 ms/eval` | `31%` | `2592` | `94.8` | `100%` |
+| **19 × 19** | `1016.9 ms` | `10.17 ms/eval` | `28%` | `2366` | `95.2` | `100%` |
 
 ---
 
@@ -71,10 +71,11 @@ src/
 │   ├── analyzer.ts          # Component BFS, Start/Key/Exit placement, Linearity/Challenge/Fitness
 │   └── mapElites.ts         # 10×10 MAP-Elites archive, convergence history & CSV/JSON export
 ├── ui/
-│   ├── dungeonRenderer.ts   # Hand-inked parchment cartography & WFC entropy renderer
+│   ├── biomes.ts            # 4 realm themes (Overgrown Crypt, Sunken Atlantis, Hollow Agartha, Obsidian Caldera)
+│   ├── dungeonRenderer.ts   # Hand-inked parchment cartography, vines, props & ambient particle renderer
 │   └── analyticsCharts.ts   # Topographic MAP-Elites heatmap, Expressive Range scatter & QD plot
-├── main.ts                  # Studio controller, architectural presets, evolution loop & exports
-└── styles.css               # Warm vellum & India-ink Cartographer's Atelier 3-column layout & HUD
+├── main.ts                  # Studio controller, biome switcher, architectural presets & exports
+└── styles.css               # Cartographer's Atelier CSS with per-biome palettes & botanical corner vines
 tests/
 └── pcg.test.ts              # 9 Vitest unit, property, export & benchmark suites
 ```
@@ -87,6 +88,7 @@ tests/
 - **Modes:** Switch seamlessly between `PCG LAB` and `PLAY DUNGEON [P]`
 - **Topbar Actions:** `NEW SEED`, `ANIMATE WFC`, `AUDIO: ON/OFF`, `CSV`, `JSON`, `PNG`
 - **Grid Sizes:** `11×11`, `15×15`, `19×19`
+- **Realm Biomes:** `Overgrown Crypt` (creeping ivy & wall torches), `Sunken Atlantis` (swaying kelp, coral & fluted columns), `Hollow Agartha` (amethyst crystals, glowing mushrooms & golden roots), `Obsidian Caldera` (pulsing magma veins & volcanic embers)
 - **Architectural Presets:** `Grand Vaults`, `Catacombs`, `Gauntlet`
 - **Genome Sliders:** `Void Walls`, `Open Chambers`, `Corridors`, `Corners`, `T-Junctions`, `Trap Density`, `Sentinels`
 - **MAP-Elites Controls:** `▶ EVOLVE LIVE`, `+50`, `+250`, `RESET` — click any filled cell in the `10×10` heatmap to inspect and play that elite
