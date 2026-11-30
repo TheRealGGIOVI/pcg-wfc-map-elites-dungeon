@@ -116,14 +116,6 @@ npm run preview  # Preview production build locally
 
 ---
 
-## Publishing to itch.io (HTML5) or GitHub Pages
-
-1. Run `npm run build` — Vite emits a self-contained static bundle into `dist/` (configured with `base: './'`).
-2. **itch.io:** Zip the **contents** of `dist/` (so `index.html` sits at the root of the archive), create an **HTML** project, and check *"This file will be played in the browser"*.
-3. **GitHub Pages:** Deploy the `dist/` directory via GitHub Actions or `gh-pages`.
-
----
-
 ## Academic References
 
 - **Wave Function Collapse:** Maxim Gumin (2016), *WaveFunctionCollapse* — constraint-based procedural synthesis via local adjacency & minimum-entropy collapse.
