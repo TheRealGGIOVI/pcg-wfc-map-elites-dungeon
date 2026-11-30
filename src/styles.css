@@ -588,6 +588,8 @@ select.compact-select {
 }
 
 #dungeon-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
@@ -782,12 +784,15 @@ select.compact-select {
 
 #heatmap-canvas,
 #charts-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
 }
 
 .charts-wrap {
+  position: relative;
   width: 100%;
   height: 230px;
   background: var(--paper-well);

@@ -19,15 +19,17 @@ export interface RenderOptions {
 const INK_DARK = '#1f1b16';
 
 export function resizeHiDpiCanvas(canvas: HTMLCanvasElement): { width: number; height: number; dpr: number } {
-  const rect = canvas.getBoundingClientRect();
+  const host = canvas.parentElement ?? canvas;
+  const width = Math.max(1, Math.floor(host.clientWidth));
+  const height = Math.max(1, Math.floor(host.clientHeight));
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = Math.max(1, Math.floor(rect.width * dpr));
-  const h = Math.max(1, Math.floor(rect.height * dpr));
+  const w = Math.max(1, Math.floor(width * dpr));
+  const h = Math.max(1, Math.floor(height * dpr));
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
   }
-  return { width: rect.width, height: rect.height, dpr };
+  return { width, height, dpr };
 }
 
 export function getBoardTransform(
