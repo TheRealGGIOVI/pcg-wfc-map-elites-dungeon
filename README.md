@@ -4,6 +4,9 @@
 ![Vite](https://img.shields.io/badge/Vite-6.4-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 ![PCG Stack](https://img.shields.io/badge/PCG-WFC%20%2B%20MAP--Elites%20%2B%20A*-00E5FF?style=for-the-badge)
 ![Tests](https://img.shields.io/badge/Tests-11%2F11%20Passing-22C55E?style=for-the-badge)
+[![Play Live on itch.io](https://img.shields.io/badge/%E2%96%B6%20Play%20Live-itch.io-FA5C5C?style=for-the-badge&logo=itch.io&logoColor=white)](https://therealggiovi.itch.io/aetherforge)
+
+> **▶ Play instantly in your browser:** [therealggiovi.itch.io/aetherforge](https://therealggiovi.itch.io/aetherforge)
 
 ![AETHERFORGE — Architectural WFC & MAP-Elites Dungeon Atlas](docs/aetherforge_cover.png)
 
