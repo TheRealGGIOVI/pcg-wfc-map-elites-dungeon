@@ -71,10 +71,10 @@ src/
 │   ├── analyzer.ts          # Component BFS, Start/Key/Exit placement, Linearity/Challenge/Fitness
 │   └── mapElites.ts         # 10×10 MAP-Elites archive, convergence history & CSV/JSON export
 ├── ui/
-│   ├── dungeonRenderer.ts   # HiDPI Canvas dungeon & WFC entropy collapse renderer
-│   └── analyticsCharts.ts   # MAP-Elites heatmap, Expressive Range scatter & QD convergence plot
-├── main.ts                  # Studio controller, presets, live evolution loop & exports
-└── styles.css               # Responsive dark-arcane 3-column lab layout & HUD
+│   ├── dungeonRenderer.ts   # Hand-inked parchment cartography & WFC entropy renderer
+│   └── analyticsCharts.ts   # Topographic MAP-Elites heatmap, Expressive Range scatter & QD plot
+├── main.ts                  # Studio controller, architectural presets, evolution loop & exports
+└── styles.css               # Warm vellum & India-ink Cartographer's Atelier 3-column layout & HUD
 tests/
 └── pcg.test.ts              # 9 Vitest unit, property, export & benchmark suites
 ```
@@ -87,6 +87,7 @@ tests/
 - **Modes:** Switch seamlessly between `PCG LAB` and `PLAY DUNGEON [P]`
 - **Topbar Actions:** `NEW SEED`, `ANIMATE WFC`, `AUDIO: ON/OFF`, `CSV`, `JSON`, `PNG`
 - **Grid Sizes:** `11×11`, `15×15`, `19×19`
+- **Architectural Presets:** `Grand Vaults`, `Catacombs`, `Gauntlet`
 - **Genome Sliders:** `Void Walls`, `Open Chambers`, `Corridors`, `Corners`, `T-Junctions`, `Trap Density`, `Sentinels`
 - **MAP-Elites Controls:** `▶ EVOLVE LIVE`, `+50`, `+250`, `RESET` — click any filled cell in the `10×10` heatmap to inspect and play that elite
 

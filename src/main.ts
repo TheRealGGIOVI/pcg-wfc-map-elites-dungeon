@@ -77,7 +77,8 @@ class AetherforgeApp {
         <header class="topbar">
           <div class="brand-group">
             <span class="brand-title">AETHERFORGE</span>
-            <span class="brand-sub">WFC Shannon-Entropy Solver  ·  2-Stage A* Verifier  ·  MAP-Elites QD Lab</span>
+            <span class="brand-stamp">FOLIO · PCG ATLAS</span>
+            <span class="brand-sub">WFC Shannon-Entropy Solver · 2-Stage A* Verifier · MAP-Elites QD Lab</span>
           </div>
           <div class="toolbar-group">
             <button id="btn-mode-lab" class="btn btn-primary btn-active">PCG LAB</button>
@@ -100,6 +101,12 @@ class AetherforgeApp {
             </div>
 
             <div class="card">
+              <div class="preset-label">Architectural Presets</div>
+              <div class="preset-row">
+                <button id="preset-vaults" class="btn btn-preset">Grand Vaults</button>
+                <button id="preset-catacombs" class="btn btn-preset">Catacombs</button>
+                <button id="preset-gauntlet" class="btn btn-preset">Gauntlet</button>
+              </div>
               <div class="row">
                 <label for="input-seed">Seed</label>
                 <div class="row">
@@ -164,13 +171,13 @@ class AetherforgeApp {
 
               <div id="play-hud" class="play-hud hidden">
                 <div class="hud-pill">
-                  <span id="hud-hp" style="color: #f43f5e;">HP 4/4</span>
-                  <span id="hud-key" style="color: #fbbf24;">KEY: LOCKED</span>
-                  <span id="hud-gold" style="color: #34d399;">GOLD: 0</span>
+                  <span id="hud-hp" class="hud-hp">HP 4/4</span>
+                  <span id="hud-key" class="hud-key">KEY: LOCKED</span>
+                  <span id="hud-gold" class="hud-gold">GOLD: 0</span>
                 </div>
                 <div class="hud-pill">
-                  <span id="hud-dash" style="color: #38bdf8;">DASH READY</span>
-                  <span id="hud-time" style="color: #cbd5e1;">0.0s</span>
+                  <span id="hud-dash" class="hud-dash">DASH READY</span>
+                  <span id="hud-time" class="hud-time">0.0s</span>
                 </div>
               </div>
 
@@ -180,8 +187,8 @@ class AetherforgeApp {
 
               <div id="game-modal" class="game-modal hidden">
                 <div class="game-modal-card">
-                  <h2 id="modal-title" style="font-size: 22px; color: #34d399;">SECTOR CLEARED</h2>
-                  <p id="modal-stats" style="color: #cbd5e1; font-size: 13px;"></p>
+                  <h2 id="modal-title" class="modal-title modal-win">SECTOR CLEARED</h2>
+                  <p id="modal-stats" class="modal-stats"></p>
                   <div class="toolbar-group" style="justify-content: center;">
                     <button id="btn-modal-retry" class="btn btn-primary">RETRY MAP</button>
                     <button id="btn-modal-random" class="btn btn-emerald">PLAY RANDOM ELITE</button>
@@ -189,6 +196,16 @@ class AetherforgeApp {
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div class="map-legend">
+              <span class="legend-item"><span class="legend-swatch swatch-start"></span>Compass: Start</span>
+              <span class="legend-item"><span class="legend-swatch swatch-key"></span>Brass Key</span>
+              <span class="legend-item"><span class="legend-swatch swatch-exit"></span>Astrolabe: Exit</span>
+              <span class="legend-item"><span class="legend-swatch swatch-trap"></span>Spike Plate</span>
+              <span class="legend-item"><span class="legend-swatch swatch-relic"></span>Relic (+HP)</span>
+              <span class="legend-item"><span class="legend-swatch swatch-sentinel"></span>Construct (A* AI)</span>
+              <span class="legend-item"><span class="legend-swatch swatch-path"></span>Dashed Ink: A* Proof</span>
             </div>
           </section>
 
@@ -313,6 +330,43 @@ class AetherforgeApp {
     bindSlider('#sl-junction', '#val-junction', (v) => (this.genome.weights.junctionWeight = v));
     bindSlider('#sl-hazard', '#val-hazard', (v) => (this.genome.hazardDensity = v), 2);
     bindSlider('#sl-enemies', '#val-enemies', (v) => (this.genome.enemyCount = v), 0);
+
+    // Architectural Presets
+    const applyPreset = (
+      label: string,
+      weights: Partial<DungeonGenome['weights']>,
+      hazardDensity: number,
+      enemyCount: number
+    ) => {
+      this.genome.weights = { ...this.genome.weights, ...weights };
+      this.genome.hazardDensity = hazardDensity;
+      this.genome.enemyCount = enemyCount;
+      this.syncSlidersFromGenome();
+      this.generateFromGenome(false);
+      this.showToast(`Applied ${label} architectural preset`);
+    };
+
+    root.querySelector<HTMLButtonElement>('#preset-vaults')!.onclick = () =>
+      applyPreset(
+        'Grand Vaults',
+        { voidWeight: 1.4, floorWeight: 4.8, straightWeight: 1.6, cornerWeight: 1.4, junctionWeight: 2.2 },
+        0.1,
+        3
+      );
+    root.querySelector<HTMLButtonElement>('#preset-catacombs')!.onclick = () =>
+      applyPreset(
+        'Catacombs',
+        { voidWeight: 3.4, floorWeight: 0.8, straightWeight: 4.2, cornerWeight: 3.2, junctionWeight: 2.4 },
+        0.18,
+        4
+      );
+    root.querySelector<HTMLButtonElement>('#preset-gauntlet')!.onclick = () =>
+      applyPreset(
+        'Gauntlet',
+        { voidWeight: 2.2, floorWeight: 2.4, straightWeight: 2.8, cornerWeight: 2.0, junctionWeight: 2.6 },
+        0.36,
+        7
+      );
 
     root.querySelector<HTMLInputElement>('#chk-astar')!.onchange = (e) => {
       this.showAStarPath = (e.target as HTMLInputElement).checked;
@@ -646,7 +700,7 @@ class AetherforgeApp {
     document.querySelector('#hud-hp')!.textContent = `HP ${snap.hp}/${snap.maxHp}`;
     const keyEl = document.querySelector('#hud-key')!;
     keyEl.textContent = snap.hasKey ? 'KEY: ACQUIRED (REACH EXIT)' : 'KEY: FIND [K]';
-    (keyEl as HTMLElement).style.color = snap.hasKey ? '#34d399' : '#fbbf24';
+    keyEl.className = snap.hasKey ? 'hud-key-ready' : 'hud-key';
     document.querySelector('#hud-gold')!.textContent = `GOLD: ${snap.gold}`;
     document.querySelector('#hud-dash')!.textContent =
       snap.dashCooldown <= 0 ? 'DASH READY' : `DASH ${snap.dashCooldown.toFixed(1)}s`;
@@ -656,7 +710,7 @@ class AetherforgeApp {
       this.gameModal.classList.remove('hidden');
       const titleEl = document.querySelector<HTMLElement>('#modal-title')!;
       titleEl.textContent = snap.status === 'won' ? 'DUNGEON ESCAPED' : 'DEFEATED IN THE GRID';
-      titleEl.style.color = snap.status === 'won' ? '#34d399' : '#f43f5e';
+      titleEl.className = `modal-title ${snap.status === 'won' ? 'modal-win' : 'modal-loss'}`;
       document.querySelector('#modal-stats')!.textContent =
         `Time: ${snap.elapsedSec.toFixed(1)}s  |  Gold: ${snap.gold}  |  Sentinels Cleared: ${snap.kills}  |  Map Fitness: ${this.currentDungeon.metrics.fitness.toFixed(1)}`;
     }

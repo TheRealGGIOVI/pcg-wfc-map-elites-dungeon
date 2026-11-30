@@ -49,6 +49,8 @@ export interface GameSnapshot {
   showGuidePath: boolean;
   playerX: number;
   playerY: number;
+  facingX: number;
+  facingY: number;
   invulnTimer: number;
   trapPhase: number; // 0..1 repeating cycle
   enemies: readonly EnemyState[];
@@ -121,7 +123,7 @@ export class PlayableDungeonSession {
       this.dashCooldown = this.dashMaxCooldown;
       this.invulnTimer = Math.max(this.invulnTimer, 0.24);
       synthAudio.playDash();
-      this.spawnBurst(this.playerX, this.playerY, '#38bdf8', 10);
+      this.spawnBurst(this.playerX, this.playerY, '#24527a', 10);
     } else if (code === 'KeyJ') {
       this.fireBolt(this.playerX + this.facingX * 2, this.playerY + this.facingY * 2);
     } else if (code === 'KeyM') {
@@ -190,6 +192,8 @@ export class PlayableDungeonSession {
       showGuidePath: this.showGuidePath,
       playerX: this.playerX,
       playerY: this.playerY,
+      facingX: this.facingX,
+      facingY: this.facingY,
       invulnTimer: this.invulnTimer,
       trapPhase: this.trapCycle,
       enemies: this.enemies,
@@ -273,7 +277,7 @@ export class PlayableDungeonSession {
       p.life -= dt;
 
       if (p.life <= 0 || !this.canOccupy(p.x, p.y, 0.06)) {
-        this.spawnBurst(p.x, p.y, '#38bdf8', 5);
+        this.spawnBurst(p.x, p.y, '#24527a', 5);
         this.projectiles.splice(i, 1);
         continue;
       }
@@ -286,12 +290,12 @@ export class PlayableDungeonSession {
           e.hitFlash = 0.15;
           hitEnemy = true;
           synthAudio.playHit();
-          this.spawnBurst(e.x, e.y, '#f43f5e', 10);
+          this.spawnBurst(e.x, e.y, '#b8442a', 10);
           if (e.hp <= 0) {
             e.alive = false;
             this.kills++;
             this.gold += 50;
-            this.spawnBurst(e.x, e.y, '#fbbf24', 18);
+            this.spawnBurst(e.x, e.y, '#c98a1e', 18);
           }
           break;
         }
@@ -358,7 +362,7 @@ export class PlayableDungeonSession {
       this.hasKey = true;
       this.gold += 150;
       synthAudio.playKey();
-      this.spawnBurst(entities.keyPos.x + 0.5, entities.keyPos.y + 0.5, '#fbbf24', 20);
+      this.spawnBurst(entities.keyPos.x + 0.5, entities.keyPos.y + 0.5, '#c98a1e', 20);
     }
 
     entities.treasures.forEach((tr, idx) => {
@@ -368,7 +372,7 @@ export class PlayableDungeonSession {
         this.gold += 100;
         if (this.hp < this.maxHp) this.hp++;
         synthAudio.playPickup();
-        this.spawnBurst(tr.x + 0.5, tr.y + 0.5, '#34d399', 14);
+        this.spawnBurst(tr.x + 0.5, tr.y + 0.5, '#2a6f56', 14);
       }
     });
 
@@ -385,7 +389,7 @@ export class PlayableDungeonSession {
     if (this.hasKey && Math.hypot(this.playerX - (entities.exitPos.x + 0.5), this.playerY - (entities.exitPos.y + 0.5)) <= 0.50) {
       this.status = 'won';
       synthAudio.playWin();
-      this.spawnBurst(this.playerX, this.playerY, '#2dd4bf', 28);
+      this.spawnBurst(this.playerX, this.playerY, '#2a6f56', 28);
     }
   }
 
@@ -393,7 +397,7 @@ export class PlayableDungeonSession {
     this.hp = Math.max(0, this.hp - amount);
     this.invulnTimer = 1.05;
     synthAudio.playHit();
-    this.spawnBurst(this.playerX, this.playerY, '#f43f5e', 16);
+    this.spawnBurst(this.playerX, this.playerY, '#b8442a', 16);
     if (this.hp <= 0) {
       this.status = 'lost';
       synthAudio.playFail();
