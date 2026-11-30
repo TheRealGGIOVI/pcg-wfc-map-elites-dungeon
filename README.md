@@ -126,3 +126,11 @@ npm run preview  # Preview production build locally
 - **Wave Function Collapse:** Maxim Gumin (2016), *WaveFunctionCollapse* — constraint-based procedural synthesis via local adjacency & minimum-entropy collapse.
 - **MAP-Elites:** Jean-Baptiste Mouret & Jeff Clune (2015), *Illuminating search spaces by mapping elites*, arXiv:1504.04909.
 - **Expressive Range Analysis:** Gillian Smith & Jim Whitehead (2010), *Analyzing the Expressive Range of a Level Generator*, FDG Workshop on Procedural Content Generation in Games.
+
+
+---
+
+## License & Copyright
+
+Copyright © 2026 **Gio (`TheRealGGIOVI`)**. All Rights Reserved.  
+This repository is published strictly for academic and portfolio evaluation. See [LICENSE](LICENSE) for full terms.

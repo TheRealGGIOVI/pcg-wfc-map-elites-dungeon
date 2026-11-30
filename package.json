@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "author": "Gio (TheRealGGIOVI)",
+  "license": "UNLICENSED",
   "description": "AETHERFORGE: Procedural Dungeon Generator & Playable Roguelike combining Wave Function Collapse (WFC), Socket-Aware 2-Stage A* Solvability Verification, and MAP-Elites Quality-Diversity Evolution.",
   "scripts": {
     "dev": "vite",
