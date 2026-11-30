@@ -12,6 +12,8 @@ export interface RenderOptions {
   timeSec: number;
   biome: BiomeTheme;
   gameSnapshot?: GameSnapshot | null;
+  hoverTile?: Vec2 | null;
+  editMode?: boolean;
 }
 
 const INK_DARK = '#1f1b16';
@@ -55,6 +57,11 @@ export function renderDungeon(
   ctx.scale(dpr, dpr);
   ctx.fillStyle = biome.parchmentBg;
   ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+  if (opts.gameSnapshot && opts.gameSnapshot.shakeTimer > 0) {
+    const amp = opts.gameSnapshot.shakeIntensity * Math.min(1, opts.gameSnapshot.shakeTimer / 0.22);
+    ctx.translate(Math.sin(timeSec * 67) * amp, Math.cos(timeSec * 53) * amp);
+  }
 
   const { width, height, grid, reachableMask, entities } = dungeon;
   const { tileSize: ts, originX: ox, originY: oy } = getBoardTransform(viewWidth, viewHeight, width, height);
@@ -264,6 +271,21 @@ export function renderDungeon(
     }
     ctx.globalAlpha = 1;
 
+    // Dash Afterimage Trail
+    for (const tp of opts.gameSnapshot.dashTrail) {
+      const k = Math.max(0, tp.life / tp.maxLife);
+      ctx.save();
+      ctx.globalAlpha = k * 0.42;
+      ctx.fillStyle = biome.explorerCloak;
+      ctx.beginPath();
+      ctx.arc(ox + tp.x * ts, oy + tp.y * ts, ts * 0.24 * (0.65 + k * 0.35), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = biome.explorerLantern;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     const blink = opts.gameSnapshot.invulnTimer > 0 && Math.floor(timeSec * 20) % 2 === 0;
     if (!blink) {
       drawExplorer(
@@ -284,6 +306,34 @@ export function renderDungeon(
 
   // Lightweight biome ambient motes / bubbles / spores / embers
   drawBiomeAmbience(ctx, ox, oy, boardW, boardH, biome, timeSec);
+
+  // Torchlight Fog of War overlay (optional in Play Mode)
+  if (opts.gameSnapshot?.fogOfWar) {
+    drawFogOfWarOverlay(ctx, ox, oy, ts, width, height, opts.gameSnapshot, biome);
+  }
+
+  // Mixed-Initiative Drafting Brush Hover Frame (Lab Edit Mode)
+  if (
+    opts.editMode &&
+    opts.hoverTile &&
+    !opts.gameSnapshot &&
+    opts.hoverTile.x > 0 &&
+    opts.hoverTile.x < width - 1 &&
+    opts.hoverTile.y > 0 &&
+    opts.hoverTile.y < height - 1
+  ) {
+    ctx.save();
+    ctx.strokeStyle = biome.bracketStroke;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.strokeRect(
+      ox + opts.hoverTile.x * ts + 1.5,
+      oy + opts.hoverTile.y * ts + 1.5,
+      ts - 3,
+      ts - 3
+    );
+    ctx.restore();
+  }
 
   ctx.restore();
 }
@@ -1165,4 +1215,45 @@ function drawExplorer(
   ctx.strokeStyle = INK_DARK;
   ctx.lineWidth = 1;
   ctx.stroke();
+}
+
+function drawFogOfWarOverlay(
+  ctx: CanvasRenderingContext2D,
+  ox: number,
+  oy: number,
+  ts: number,
+  width: number,
+  height: number,
+  snap: GameSnapshot,
+  biome: BiomeTheme
+): void {
+  const px = ox + snap.playerX * ts;
+  const py = oy + snap.playerY * ts;
+
+  const grad = ctx.createRadialGradient(px, py, ts * 0.25, px, py, ts * 2.8);
+  grad.addColorStop(0, 'rgba(244, 211, 126, 0.16)');
+  grad.addColorStop(1, 'rgba(244, 211, 126, 0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(px, py, ts * 2.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  const veilRgb =
+    biome.id === 'atlantis' ? '12, 30, 38' : biome.id === 'agartha' ? '26, 18, 32' : '22, 17, 14';
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const d = Math.hypot(x + 0.5 - snap.playerX, y + 0.5 - snap.playerY);
+      if (d <= 2.2) continue;
+
+      const maxVeil = snap.exploredMask[y * width + x] ? 0.42 : 0.87;
+      let alpha = maxVeil;
+      if (d < 4.1) {
+        const t = (d - 2.2) / 1.9;
+        alpha = t * t * (3 - 2 * t) * maxVeil;
+      }
+      ctx.fillStyle = `rgba(${veilRgb}, ${alpha.toFixed(3)})`;
+      ctx.fillRect(ox + x * ts, oy + y * ts, ts + 0.5, ts + 0.5);
+    }
+  }
 }

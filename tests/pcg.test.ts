@@ -3,7 +3,7 @@ import { hashSeed, Mulberry32 } from '../src/core/prng';
 import { analyzeAndPopulateDungeon } from '../src/pcg/analyzer';
 import { canStepBetween, findPathAStar } from '../src/pcg/astar';
 import { MapElitesArchive } from '../src/pcg/mapElites';
-import { createDefaultGenome, TileId } from '../src/pcg/tiles';
+import { applyMixedInitiativeEdit, createDefaultGenome, TileId, TILES } from '../src/pcg/tiles';
 import { runWfc, verifyWfcAdjacency } from '../src/pcg/wfc';
 
 describe('AETHERFORGE PCG Engine', () => {
@@ -134,5 +134,40 @@ describe('AETHERFORGE PCG Engine', () => {
 
     // Printed for verifiable README benchmark capture
     console.info('[AETHERFORGE BENCHMARK]\n' + summary.join('\n'));
+  });
+
+  it('MapElitesArchive.getEliteForChallengeRow selects appropriate difficulty tiers for Endless Descent', () => {
+    const archive = new MapElitesArchive(10, 15, 15, 5151);
+    archive.runBatch(80);
+    const low = archive.getEliteForChallengeRow(1);
+    const high = archive.getEliteForChallengeRow(8);
+
+    expect(low).not.toBeNull();
+    expect(high).not.toBeNull();
+    if (low && high) {
+      expect(high.dungeon.metrics.challenge).toBeGreaterThanOrEqual(low.dungeon.metrics.challenge);
+    }
+  });
+
+  it('applyMixedInitiativeEdit carves/walls interior tiles and preserves border & A* solvability', () => {
+    const grid = Array<TileId>(25).fill(TileId.FLOOR);
+    for (let x = 0; x < 5; x++) {
+      grid[x] = TileId.VOID;
+      grid[20 + x] = TileId.VOID;
+    }
+    for (let y = 0; y < 5; y++) {
+      grid[y * 5] = TileId.VOID;
+      grid[y * 5 + 4] = TileId.VOID;
+    }
+
+    const walled = applyMixedInitiativeEdit(grid, 5, 5, 2, 2, false);
+    expect(walled[2 * 5 + 2]).toBe(TileId.VOID);
+    expect(walled[0]).toBe(TileId.VOID);
+
+    const carved = applyMixedInitiativeEdit(walled, 5, 5, 2, 2, true);
+    expect(TILES[carved[2 * 5 + 2]].walkable).toBe(true);
+
+    const path = findPathAStar(carved, 5, 5, { x: 1, y: 1 }, { x: 3, y: 3 });
+    expect(path.found).toBe(true);
   });
 });

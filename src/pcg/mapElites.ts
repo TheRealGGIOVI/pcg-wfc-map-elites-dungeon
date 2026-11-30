@@ -91,6 +91,36 @@ export class MapElitesArchive {
     return this.filledElites[this.rng.nextInt(0, this.filledElites.length)];
   }
 
+  /**
+   * Selects a high-fitness elite closest to `targetBinY` (Challenge row 0..binsPerAxis-1),
+   * powering MAP-Elites-driven Endless Descent difficulty progression.
+   */
+  getEliteForChallengeRow(targetBinY: number, excludeSeed?: number): EliteEntry | null {
+    if (this.filledElites.length === 0) return null;
+    const clampedRow = Math.min(this.binsPerAxis - 1, Math.max(0, Math.round(targetBinY)));
+
+    for (let delta = 0; delta < this.binsPerAxis; delta++) {
+      const candidateRows = delta === 0 ? [clampedRow] : [clampedRow + delta, clampedRow - delta];
+      const pool: EliteEntry[] = [];
+      for (const r of candidateRows) {
+        if (r < 0 || r >= this.binsPerAxis) continue;
+        for (let bx = 0; bx < this.binsPerAxis; bx++) {
+          const entry = this.grid[r][bx];
+          if (entry) pool.push(entry);
+        }
+      }
+      if (pool.length === 0) continue;
+
+      const filtered = excludeSeed !== undefined ? pool.filter((e) => e.dungeon.genome.seed !== excludeSeed) : pool;
+      const source = filtered.length > 0 ? filtered : pool;
+      source.sort((a, b) => b.dungeon.metrics.fitness - a.dungeon.metrics.fitness);
+      const topN = Math.min(3, source.length);
+      return source[this.rng.nextInt(0, topN)];
+    }
+
+    return this.getRandomElite();
+  }
+
   /** Executes a single MAP-Elites generate -> verify -> archive step. */
   step(): { evaluated: EvaluatedDungeon; improved: boolean; binX: number; binY: number } {
     this.evaluations++;

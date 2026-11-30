@@ -180,3 +180,65 @@ export function buildTileWeightArray(profile: TileWeightProfile): Float64Array {
   arr[TileId.TRAP_CHAMBER] = Math.max(0.02, profile.trapWeight);
   return arr;
 }
+
+export function findTileForSockets(sockets: readonly [number, number, number, number]): TileId | null {
+  for (let i = 0; i <= TileId.T_W; i++) {
+    const s = TILES[i].sockets;
+    if (s[0] === sockets[0] && s[1] === sockets[1] && s[2] === sockets[2] && s[3] === sockets[3]) {
+      return i as TileId;
+    }
+  }
+  return null;
+}
+
+const EDIT_DX = [0, 1, 0, -1] as const;
+const EDIT_DY = [-1, 0, 1, 0] as const;
+
+/**
+ * Applies a Mixed-Initiative brush stroke at interior tile `(x, y)` and harmonizes orthogonal sockets
+ * so hand-carved chambers or walls connect seamlessly before live A* re-verification.
+ */
+export function applyMixedInitiativeEdit(
+  grid: readonly TileId[],
+  width: number,
+  height: number,
+  x: number,
+  y: number,
+  makeWalkable: boolean
+): TileId[] {
+  const next = grid.slice();
+  if (x <= 0 || x >= width - 1 || y <= 0 || y >= height - 1) return next;
+
+  next[y * width + x] = makeWalkable ? TileId.FLOOR : TileId.VOID;
+
+  for (let dir = 0; dir < 4; dir++) {
+    const nx = x + EDIT_DX[dir];
+    const ny = y + EDIT_DY[dir];
+    if (nx <= 0 || nx >= width - 1 || ny <= 0 || ny >= height - 1) continue;
+
+    const nIdx = ny * width + nx;
+    const neighbor = TILES[next[nIdx]];
+    if (!neighbor.walkable) continue;
+
+    const opp = (dir + 2) % 4;
+    const targetBit = makeWalkable ? 1 : 0;
+    if (neighbor.sockets[opp] === targetBit) continue;
+
+    const updatedSockets: [number, number, number, number] = [
+      neighbor.sockets[0],
+      neighbor.sockets[1],
+      neighbor.sockets[2],
+      neighbor.sockets[3]
+    ];
+    updatedSockets[opp] = targetBit;
+
+    const replacement = findTileForSockets(updatedSockets);
+    if (makeWalkable) {
+      next[nIdx] = replacement !== null && replacement !== TileId.VOID ? replacement : TileId.FLOOR;
+    } else if (replacement !== null && replacement !== TileId.VOID) {
+      next[nIdx] = replacement;
+    }
+  }
+
+  return next;
+}

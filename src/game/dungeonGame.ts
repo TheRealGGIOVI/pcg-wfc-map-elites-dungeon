@@ -36,6 +36,13 @@ export interface Particle {
   size: number;
 }
 
+export interface TrailPoint {
+  x: number;
+  y: number;
+  life: number;
+  maxLife: number;
+}
+
 export interface GameSnapshot {
   status: 'playing' | 'won' | 'lost';
   hp: number;
@@ -52,6 +59,11 @@ export interface GameSnapshot {
   facingX: number;
   facingY: number;
   invulnTimer: number;
+  shakeTimer: number;
+  shakeIntensity: number;
+  fogOfWar: boolean;
+  exploredMask: Uint8Array;
+  dashTrail: readonly TrailPoint[];
   trapPhase: number; // 0..1 repeating cycle
   enemies: readonly EnemyState[];
   projectiles: readonly Projectile[];
@@ -85,18 +97,27 @@ export class PlayableDungeonSession {
   private readonly dashMaxCooldown = 1.35;
   private fireCooldown = 0;
   private trapCycle = 0;
+  private shakeTimer = 0;
+  private shakeIntensity = 0;
+  private trailAccum = 0;
   showGuidePath = false;
+  fogOfWar: boolean;
 
   private readonly keysDown = new Set<string>();
   private readonly collectedTreasures = new Set<number>();
+  private readonly exploredMask: Uint8Array;
   private readonly enemies: EnemyState[] = [];
   private readonly projectiles: Projectile[] = [];
   private readonly particles: Particle[] = [];
+  private readonly dashTrail: TrailPoint[] = [];
 
-  constructor(dungeon: EvaluatedDungeon) {
+  constructor(dungeon: EvaluatedDungeon, initialFog = true) {
     this.dungeon = dungeon;
+    this.fogOfWar = initialFog;
+    this.exploredMask = new Uint8Array(dungeon.width * dungeon.height);
     this.playerX = dungeon.entities.start.x + 0.5;
     this.playerY = dungeon.entities.start.y + 0.5;
+    this.revealAroundPlayer();
 
     dungeon.entities.enemies.forEach((pos, idx) => {
       this.enemies.push({
@@ -128,7 +149,14 @@ export class PlayableDungeonSession {
       this.fireBolt(this.playerX + this.facingX * 2, this.playerY + this.facingY * 2);
     } else if (code === 'KeyM') {
       this.showGuidePath = !this.showGuidePath;
+    } else if (code === 'KeyF') {
+      this.toggleFogOfWar();
     }
+  }
+
+  toggleFogOfWar(): boolean {
+    this.fogOfWar = !this.fogOfWar;
+    return this.fogOfWar;
   }
 
   onKeyUp(code: string): void {
@@ -159,21 +187,33 @@ export class PlayableDungeonSession {
 
   update(dt: number): GameSnapshot {
     const clampedDt = Math.min(0.05, dt);
+    if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - clampedDt);
 
     if (this.status === 'playing') {
       this.elapsedSec += clampedDt;
       this.trapCycle = (this.trapCycle + clampedDt / 2.8) % 1;
       if (this.invulnTimer > 0) this.invulnTimer -= clampedDt;
-      if (this.dashTimer > 0) this.dashTimer -= clampedDt;
+      if (this.dashTimer > 0) {
+        this.dashTimer -= clampedDt;
+        this.trailAccum += clampedDt;
+        if (this.trailAccum >= 0.026) {
+          this.trailAccum = 0;
+          this.dashTrail.push({ x: this.playerX, y: this.playerY, life: 0.24, maxLife: 0.24 });
+        }
+      } else {
+        this.trailAccum = 0;
+      }
       if (this.dashCooldown > 0) this.dashCooldown -= clampedDt;
       if (this.fireCooldown > 0) this.fireCooldown -= clampedDt;
 
       this.updatePlayer(clampedDt);
+      this.revealAroundPlayer();
       this.updateProjectiles(clampedDt);
       this.updateEnemies(clampedDt);
       this.checkEnvironmentInteractions();
     }
 
+    this.updateDashTrail(clampedDt);
     this.updateParticles(clampedDt);
     return this.getSnapshot();
   }
@@ -195,6 +235,11 @@ export class PlayableDungeonSession {
       facingX: this.facingX,
       facingY: this.facingY,
       invulnTimer: this.invulnTimer,
+      shakeTimer: this.shakeTimer,
+      shakeIntensity: this.shakeIntensity,
+      fogOfWar: this.fogOfWar,
+      exploredMask: this.exploredMask,
+      dashTrail: this.dashTrail,
       trapPhase: this.trapCycle,
       enemies: this.enemies,
       projectiles: this.projectiles,
@@ -290,11 +335,13 @@ export class PlayableDungeonSession {
           e.hitFlash = 0.15;
           hitEnemy = true;
           synthAudio.playHit();
+          this.triggerShake(0.07, 2.0);
           this.spawnBurst(e.x, e.y, '#b8442a', 10);
           if (e.hp <= 0) {
             e.alive = false;
             this.kills++;
             this.gold += 50;
+            this.triggerShake(0.14, 4.0);
             this.spawnBurst(e.x, e.y, '#c98a1e', 18);
           }
           break;
@@ -362,6 +409,7 @@ export class PlayableDungeonSession {
       this.hasKey = true;
       this.gold += 150;
       synthAudio.playKey();
+      this.triggerShake(0.10, 2.5);
       this.spawnBurst(entities.keyPos.x + 0.5, entities.keyPos.y + 0.5, '#c98a1e', 20);
     }
 
@@ -397,10 +445,39 @@ export class PlayableDungeonSession {
     this.hp = Math.max(0, this.hp - amount);
     this.invulnTimer = 1.05;
     synthAudio.playHit();
+    this.triggerShake(0.24, 6.5);
     this.spawnBurst(this.playerX, this.playerY, '#b8442a', 16);
     if (this.hp <= 0) {
       this.status = 'lost';
       synthAudio.playFail();
+    }
+  }
+
+  private triggerShake(duration: number, intensity: number): void {
+    this.shakeTimer = Math.max(this.shakeTimer, duration);
+    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+  }
+
+  private revealAroundPlayer(): void {
+    const { width, height } = this.dungeon;
+    const minX = Math.max(0, Math.floor(this.playerX - 4));
+    const maxX = Math.min(width - 1, Math.ceil(this.playerX + 4));
+    const minY = Math.max(0, Math.floor(this.playerY - 4));
+    const maxY = Math.min(height - 1, Math.ceil(this.playerY + 4));
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        if (Math.hypot(x + 0.5 - this.playerX, y + 0.5 - this.playerY) <= 3.85) {
+          this.exploredMask[y * width + x] = 1;
+        }
+      }
+    }
+  }
+
+  private updateDashTrail(dt: number): void {
+    for (let i = this.dashTrail.length - 1; i >= 0; i--) {
+      const tp = this.dashTrail[i];
+      tp.life -= dt;
+      if (tp.life <= 0) this.dashTrail.splice(i, 1);
     }
   }
 
