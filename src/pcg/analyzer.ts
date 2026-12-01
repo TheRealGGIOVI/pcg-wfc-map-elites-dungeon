@@ -1,6 +1,6 @@
 import { Mulberry32 } from '../core/prng';
 import { AStarResult, canStepBetween, findPathAStar, Vec2 } from './astar';
-import { DungeonGenome, TILE_COUNT, TileId, TILES } from './tiles';
+import { DungeonGenome, TileId, TILES } from './tiles';
 import { DIR_DX, DIR_DY, WfcResult } from './wfc';
 
 export interface DungeonEntities {
@@ -314,9 +314,6 @@ export function analyzeAndPopulateDungeon(wfc: WfcResult, genome: DungeonGenome)
       Math.min(100, ratioScore + pathScore + loopScore + connectivityScore + treasureScore - contradictionPenalty)
     );
   }
-
-  // Silence unused constant warning in strict mode if needed
-  void TILE_COUNT;
 
   return {
     width,

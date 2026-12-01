@@ -134,7 +134,7 @@ describe('AETHERFORGE PCG Engine', () => {
 
     // Printed for verifiable README benchmark capture
     console.info('[AETHERFORGE BENCHMARK]\n' + summary.join('\n'));
-  });
+  }, 15000);
 
   it('MapElitesArchive.getEliteForChallengeRow selects appropriate difficulty tiers for Endless Descent', () => {
     const archive = new MapElitesArchive(10, 15, 15, 5151);

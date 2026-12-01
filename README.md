@@ -8,7 +8,7 @@
 
 > **▶ Play instantly in your browser:** [therealggiovi.itch.io/aetherforge](https://therealggiovi.itch.io/aetherforge)
 
-![AETHERFORGE — Architectural WFC & MAP-Elites Dungeon Atlas](docs/aetherforge_cover.png)
+![AETHERFORGE — Architectural WFC & MAP-Elites Dungeon Atlas](docs/aetherforge_cover.jpg)
 
 An interactive **Procedural Content Generation (PCG) Research Lab** and **Playable Arcane Roguelike** built in **TypeScript + HTML5 Canvas**. **AETHERFORGE** combines socket-constrained **Wave Function Collapse (WFC)**, **2-stage socket-aware A\* solvability verification**, **Mixed-Initiative hand editing**, and **MAP-Elites Quality-Diversity (QD) evolution** driving an **Endless Descent** mode across 4 illustrated realms.
 
